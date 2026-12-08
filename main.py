@@ -14,6 +14,7 @@ def count_fixed_overhead():
 
 if __name__ == "__main__":
     prompt_only, fixed_overhead = count_fixed_overhead()
-    print(f"System prompt alone:  {prompt_only} tokens")
-    print(f"Prompt + tool schema: {fixed_overhead} tokens")
-    print(f"Tool schema adds:     {fixed_overhead - prompt_only} tokens")
+    print(f"System prompt alone                 :{prompt_only} tokens")
+    print(f"Tool schema adds                    :{fixed_overhead - prompt_only} tokens")
+    print(f"Prompt + tool schema(Fixed Overhead):{fixed_overhead} tokens")
+    
