@@ -1,17 +1,25 @@
 import litellm
-from engine_config import MODEL
-from measure_overhead import count_fixed_overhead
+from engine_config import MODEL, SYSTEM_PROMPT, SEARCH_TOOL
+from note_store import search_documents
+from remaining_capacity import context_window
+
+QUERY = "Checkout latency spiked at 14:05. What changed, and what should we roll back?"
 
 
-def context_window(model):
-    info = litellm.get_model_info(model)
-    return info.get("max_input_tokens") or info["max_tokens"]
+def build_messages(query, top_k=5):
+    notes = search_documents(query, top_k=top_k)
+    evidence = "\n".join(f"[{n['doc_id']}] {n['text']}" for n in notes)
+    return [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": f"Notes:\n{evidence}\n\nQuestion: {query}"},
+    ]
 
 
 if __name__ == "__main__":
-    window = context_window(MODEL)
-    _, fixed_overhead = count_fixed_overhead()
-    remaining = window - fixed_overhead
-    print(f"Context window:     {window:,} tokens")
-    print(f"Fixed overhead:     {fixed_overhead:,} tokens")
-    print(f"Remaining capacity: {remaining:,} tokens")
+    messages = build_messages(QUERY)
+    context_window_tokens = context_window(MODEL)
+    print(f"context_window_tokens={context_window_tokens}")
+    total = litellm.token_counter(model=MODEL, messages=messages, tools=[SEARCH_TOOL])
+    print(f"Total tokens for this call: {total:,}")
+    print(f"Fits under the window:      {total <= context_window_tokens}")
+    print(f"Pairwise relationships:     {total ** 2:,}")
