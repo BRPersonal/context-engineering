@@ -1,5 +1,6 @@
 import re
 
+#array of dictionary with keys "note" and "text"
 NOTE_STORE = [
     {"doc_id": "note-1", "text": "Checkout latency runbook, updated May 2026. If checkout latency spikes after a deploy, first turn off the newest checkout feature flag, then roll back the latest checkout deploy. Do not restart the Redis cache during business hours."},
     {"doc_id": "note-2", "text": "Postmortem, March 2026. Checkout latency spiked after a deploy added a slow call to the tax service. Rolling back that deploy brought latency back to normal in six minutes."},
@@ -11,16 +12,20 @@ NOTE_STORE = [
     {"doc_id": "note-8", "text": "Cache guideline. A Redis restart empties the cache, which can double database load for about 20 minutes. Avoid restarts during peak traffic."},
 ]
 
-
+# re.findall returns a list leaving out white spaces and punctuations like ?. 
+# By wrapping in set, we eliminate duplicates
 def tokenize(text):
     return set(re.findall(r"[a-z0-9]+", text.lower()))
 
-
+# & is a set operator that returns intersection between two sets
+# we use list comprehension to create "scored". It is a list of tuple (common word count,text)
 def search_documents(query, top_k=5):
     query_words = tokenize(query)
     scored = [(len(query_words & tokenize(note["text"])), note) for note in NOTE_STORE]
+    # print(f"before sorting.scored:\n {scored}")
     scored.sort(key=lambda pair: pair[0], reverse=True)
-    return [note for score, note in scored[:top_k] if score > 0]
+    # print(f"\nafter sorting.scored:\n{scored}\n-------------------------------\n")
+    return [note for score, note in scored[:top_k] if score > 0] #return top-k array of dictionary
 
 
 if __name__ == "__main__":
