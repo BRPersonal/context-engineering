@@ -18,9 +18,19 @@ def build_messages(query, top_k=5):
 
 if __name__ == "__main__":
     messages = build_messages(QUERY)
-    context_window_tokens = context_window(MODEL)
-    print(f"context_window_tokens={context_window_tokens}")
-    total = litellm.token_counter(model=MODEL, messages=messages, tools=[SEARCH_TOOL])
-    print(f"Total tokens for this call: {total:,}")
-    print(f"Fits under the window:      {total <= context_window_tokens}")
-    print(f"Pairwise relationships:     {total ** 2:,}")
+    estimate = litellm.token_counter(model=MODEL, messages=messages, tools=[SEARCH_TOOL])
+
+    response = litellm.completion(
+      model=MODEL,
+      messages=messages,
+      tools=[SEARCH_TOOL],
+      tool_choice="none",
+      max_tokens=1024
+    )
+    usage = response.usage
+
+    print(f"Local estimate:     {estimate} input tokens")
+    print(f"Provider billed:    {usage.prompt_tokens} input tokens")
+    print(f"Output tokens:      {usage.completion_tokens}")
+    print(f"Input-to-output:    {usage.prompt_tokens / max(usage.completion_tokens, 1):.1f} : 1")
+    print("\nAnswer:\n" + (response.choices[0].message.content or "(no text returned)"))
