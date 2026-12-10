@@ -5,9 +5,10 @@ from remaining_capacity import context_window
 
 QUERY = "Checkout latency spiked at 14:05. What changed, and what should we roll back?"
 
-
+# We define build_messages(), which retrieves the top notes, formats each as
+# [doc_id] text, and places them before the question in the user message. 
 def build_messages(query, top_k=5):
-    notes = search_documents(query, top_k=top_k)
+    notes = search_documents(query, top_k)
     evidence = "\n".join(f"[{n['doc_id']}] {n['text']}" for n in notes)
     return [
         {"role": "system", "content": SYSTEM_PROMPT},
