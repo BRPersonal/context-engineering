@@ -1,9 +1,24 @@
 import litellm
-from engine_config import MODEL, SYSTEM_PROMPT, SEARCH_TOOL
-from note_store import search_documents
-from remaining_capacity import context_window
+from common.engine_config import MODEL, SYSTEM_PROMPT, SEARCH_TOOL
+from common.note_store import search_documents
 
 QUERY = "Checkout latency spiked at 14:05. What changed, and what should we roll back?"
+
+#not used now
+def context_window(model):
+    info = litellm.get_model_info(model)
+    return info.get("max_input_tokens") or info["max_tokens"]
+
+#not used now
+def count_fixed_overhead():
+    probe = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": "x"},
+    ]
+    prompt_only = litellm.token_counter(model=MODEL, messages=probe) #prompt alone
+    fixed_overhead = litellm.token_counter(model=MODEL, 
+                                messages=probe, tools=[SEARCH_TOOL]) #prompt + tool schema
+    return prompt_only, fixed_overhead
 
 # We define build_messages(), which retrieves the top notes, formats each as
 # [doc_id] text, and places them before the question in the user message. 
